@@ -32,9 +32,21 @@ void logError(const String &message) {
   Serial.printf("[ERROR %10lu ms] %s\n", millis(), message.c_str());
 }
 
+void showStatus(const String &line1, const String &line2 = "",
+                uint16_t color = TFT_WHITE) {
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(color, TFT_BLACK);
+  tft.drawString(line1, 10, 10, 2);
+  if (!line2.isEmpty()) {
+    tft.drawString(line2, 10, 40, 2);
+  }
+}
+
 void connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  showStatus("Connecting to Wi-Fi", WIFI_SSID, TFT_CYAN);
   logInfo("Connecting to Wi-Fi SSID: " + String(WIFI_SSID));
   uint8_t retries = 0;
   while (WiFi.status() != WL_CONNECTED) {
@@ -42,13 +54,16 @@ void connectWifi() {
     ++retries;
     if (retries % 10 == 0) {
       logInfo("Still connecting... attempt " + String(retries));
+      showStatus("Connecting...", "Attempt " + String(retries), TFT_CYAN);
     }
     if (retries >= 60) {
       logError("Wi-Fi connection failed after 60 attempts.");
+      showStatus("Wi-Fi connection failed", "Check credentials", TFT_RED);
       return;
     }
   }
   logInfo("Wi-Fi connected. IP: " + WiFi.localIP().toString());
+  showStatus("Wi-Fi connected", WiFi.localIP().toString(), TFT_GREEN);
 }
 
 Quote fetchQuote(const String &symbol) {
@@ -110,36 +125,32 @@ void drawQuote(const Quote &quote) {
 
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
-  tft.drawString("Symbol:", 10, 10, 2);
+  tft.drawString("Symbol", 10, 10, 2);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(STOCK_SYMBOL, 90, 10, 4);
+  tft.drawString(STOCK_SYMBOL, 10, 35, 4);
 
   tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-  tft.drawString("Price", 10, 50, 2);
+  tft.drawString("Price", 10, 80, 2);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(String(quote.price, 2) + " " + quote.currency, 10, 80, 4);
+  tft.drawString(String(quote.price, 2) + " " + quote.currency, 10, 110, 6);
 
   bool happy = quote.change >= 0.0f;
   uint16_t accent = happy ? TFT_GREEN : TFT_RED;
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   String changeStr = (quote.change >= 0.0f ? "+" : "") + String(quote.change, 2);
   changeStr += " (" + String(quote.percent, 2) + "%)";
-  tft.drawString("Change", 10, 130, 2);
+  tft.drawString("Change", 10, 170, 2);
   tft.setTextColor(accent, TFT_BLACK);
-  tft.drawString(changeStr, 10, 160, 4);
+  tft.drawString(changeStr, 10, 200, 4);
 
+  tft.setTextDatum(TR_DATUM);
   tft.setTextColor(accent, TFT_BLACK);
-  tft.drawString(happy ? ":)" : ":(", 200, 120, 6);
+  tft.drawString(happy ? ":)" : ":(", tft.width() - 10, 20, 6);
 }
 
 void showError(const String &message) {
   logError(message);
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextColor(TFT_RED, TFT_BLACK);
-  tft.setTextDatum(TL_DATUM);
-  tft.drawString("Error:", 10, 10, 2);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(message, 10, 40, 2);
+  showStatus("Error:", message, TFT_RED);
 }
 
 void setupTft() {
@@ -159,6 +170,7 @@ void setup() {
 }
 
 void loop() {
+  showStatus("Fetching quote", STOCK_SYMBOL, TFT_CYAN);
   Quote quote = fetchQuote(STOCK_SYMBOL);
   if (quote.valid) {
     drawQuote(quote);
