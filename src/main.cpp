@@ -5,8 +5,8 @@
 #include <TFT_eSPI.h>
 
 // ---------- User config ----------
-const char *WIFI_SSID = "YOUR_WIFI_SSID";
-const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
+const char *WIFI_SSID = "The neighbors wifi";
+const char *WIFI_PASS = "Theneighborspassword";
 const char *STOCK_SYMBOL = "PG"; // Procter & Gamble by default
 // ----------------------------------
 
