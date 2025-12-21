@@ -50,6 +50,9 @@ Quote fetchQuote(const String &symbol) {
 
   HTTPClient http;
   String url = YAHOO_URL + symbol + "?interval=2m&range=1d";
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.addHeader("User-Agent", "DadStockChecker/1.0");
+  http.addHeader("Accept-Encoding", "identity"); // Avoid gzip that ArduinoJson can't parse
   http.begin(url);
   int code = http.GET();
   if (code != HTTP_CODE_OK) {
@@ -60,10 +63,17 @@ Quote fetchQuote(const String &symbol) {
 
   const size_t capacity = 16 * 1024; // enough for this small payload
   DynamicJsonDocument doc(capacity);
-  DeserializationError err = deserializeJson(doc, http.getStream());
+  String payload = http.getString();
   http.end();
+  if (payload.isEmpty()) {
+    Serial.println("Empty response payload.");
+    return quote;
+  }
+
+  DeserializationError err = deserializeJson(doc, payload);
   if (err) {
-    Serial.printf("JSON parse failed: %s\n", err.c_str());
+    String preview = payload.substring(0, 120);
+    Serial.printf("JSON parse failed: %s\nPreview: %s\n", err.c_str(), preview.c_str());
     return quote;
   }
 
