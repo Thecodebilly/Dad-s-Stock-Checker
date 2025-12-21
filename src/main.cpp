@@ -133,6 +133,7 @@ void drawQuote(const Quote &quote) {
 }
 
 void showError(const String &message) {
+  logError(message);
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_RED, TFT_BLACK);
   tft.setTextDatum(TL_DATUM);
@@ -162,7 +163,6 @@ void loop() {
   if (quote.valid) {
     drawQuote(quote);
   } else {
-    logError("Fetch failed; will retry after delay.");
     showError("Fetch failed; retrying.");
   }
   delay(REFRESH_INTERVAL_MS);
