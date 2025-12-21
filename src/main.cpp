@@ -24,39 +24,50 @@ struct Quote {
   bool valid = false;
 };
 
+void logInfo(const String &message) {
+  Serial.printf("[INFO  %10lu ms] %s\n", millis(), message.c_str());
+}
+
+void logError(const String &message) {
+  Serial.printf("[ERROR %10lu ms] %s\n", millis(), message.c_str());
+}
+
 void connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.print("Connecting to Wi-Fi");
+  logInfo("Connecting to Wi-Fi SSID: " + String(WIFI_SSID));
   uint8_t retries = 0;
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
-    Serial.print(".");
-    if (++retries >= 60) {
-      Serial.println("\nWi-Fi connection failed.");
+    ++retries;
+    if (retries % 10 == 0) {
+      logInfo("Still connecting... attempt " + String(retries));
+    }
+    if (retries >= 60) {
+      logError("Wi-Fi connection failed after 60 attempts.");
       return;
     }
   }
-  Serial.print("\nWi-Fi connected. IP: ");
-  Serial.println(WiFi.localIP());
+  logInfo("Wi-Fi connected. IP: " + WiFi.localIP().toString());
 }
 
 Quote fetchQuote(const String &symbol) {
   Quote quote;
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Wi-Fi not connected.");
+    logError("Wi-Fi not connected.");
     return quote;
   }
 
   HTTPClient http;
   String url = YAHOO_URL + symbol + "?interval=2m&range=1d";
+  logInfo("Requesting quote for " + symbol + " via " + url);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   http.addHeader("User-Agent", "DadStockChecker/1.0");
   http.addHeader("Accept-Encoding", "identity"); // Avoid gzip that ArduinoJson can't parse
   http.begin(url);
   int code = http.GET();
   if (code != HTTP_CODE_OK) {
-    Serial.printf("HTTP error: %d\n", code);
+    logError("HTTP error code: " + String(code));
     http.end();
     return quote;
   }
@@ -66,14 +77,15 @@ Quote fetchQuote(const String &symbol) {
   String payload = http.getString();
   http.end();
   if (payload.isEmpty()) {
-    Serial.println("Empty response payload.");
+    logError("Empty response payload.");
     return quote;
   }
 
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
     String preview = payload.substring(0, 120);
-    Serial.printf("JSON parse failed: %s\nPreview: %s\n", err.c_str(), preview.c_str());
+    logError("JSON parse failed: " + String(err.c_str()));
+    logError("Response preview: " + preview);
     return quote;
   }
 
@@ -87,6 +99,9 @@ Quote fetchQuote(const String &symbol) {
   }
   quote.currency = meta["currency"] | "USD";
   quote.valid = true;
+  logInfo("Fetched price=" + String(quote.price, 2) + " change=" +
+          String(quote.change, 2) + " (" + String(quote.percent, 2) +
+          "%) " + quote.currency);
   return quote;
 }
 
@@ -118,6 +133,7 @@ void drawQuote(const Quote &quote) {
 }
 
 void showError(const String &message) {
+  logError(message);
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_RED, TFT_BLACK);
   tft.setTextDatum(TL_DATUM);
