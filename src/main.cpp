@@ -87,8 +87,9 @@ Quote fetchQuote(const String &symbol) {
     return quote;
   }
 
-  const size_t capacity = 16 * 1024; // enough for this small payload
-  JsonDocument doc(capacity);
+  const size_t capacity = 16 * 1024; // recommended reserve for this payload
+  JsonDocument doc;
+  doc.reserve(capacity);
   String payload = http.getString();
   http.end();
   if (payload.isEmpty()) {
