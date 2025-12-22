@@ -1,20 +1,21 @@
-// Minimal TFT_eSPI setup for the ESP32 "Cheap Yellow Display" (2.8" ILI9341)
-// Pins are based on common CYD boards. Adjust if your board differs.
+// Minimal TFT_eSPI setup for ESP32 + ILI9341 display
+// Using standard VSPI pins (most common for generic ESP32 + ILI9341 modules)
 
 #define USER_SETUP_ID 991
 
 #define ILI9341_DRIVER
 
-#define TFT_MISO 12
-#define TFT_MOSI 13
-#define TFT_SCLK 14
-#define TFT_CS   15
+// Standard VSPI pins for ESP32
+#define TFT_MISO 19
+#define TFT_MOSI 23
+#define TFT_SCLK 18
+#define TFT_CS   5
 #define TFT_DC   2
 #define TFT_RST  4
 
-#define TOUCH_CS 33
+#define TOUCH_CS 21
 
-#define TFT_BL   21  // Backlight (uses transistor on many CYD boards)
+#define TFT_BL   22  // Backlight — try 22, 21, or -1 if your board differs
 #define TFT_BACKLIGHT_ON HIGH
 
 #define LOAD_GLCD

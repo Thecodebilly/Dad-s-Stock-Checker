@@ -2,7 +2,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
-#include <TFT_eSPI.h>
+#include <Arduino_GFX_Library.h>
 
 // ---------- User config ----------
 const char *WIFI_SSID = "The neighbors wifi";
@@ -10,11 +10,24 @@ const char *WIFI_PASS = "Theneighborspassword";
 const char *STOCK_SYMBOL = "PG"; // Procter & Gamble by default
 // ----------------------------------
 
+// ---------- Pin definitions for ESP32 + ILI9341 ----------
+// ESP32-2432S028R (CYD 2.8") common pin configuration
+#define TFT_CS    15
+#define TFT_DC    2
+#define TFT_RST   -1  // Use -1 if tied to ESP32 EN/reset
+#define TFT_BL    27  // Backlight pin — try 21, 27, or -1
+#define TFT_MOSI  13
+#define TFT_MISO  12
+#define TFT_SCLK  14
+// ---------------------------------------------------------
+
 static const uint32_t REFRESH_INTERVAL_MS = 300000; // 5 minutes
 static const char *YAHOO_URL =
     "https://query1.finance.yahoo.com/v8/finance/chart/";
 
-TFT_eSPI tft = TFT_eSPI();
+// Create display bus and GFX objects
+Arduino_DataBus *bus = new Arduino_ESP32SPI(TFT_DC, TFT_CS, TFT_SCLK, TFT_MOSI, TFT_MISO);
+Arduino_GFX *gfx = new Arduino_ILI9341(bus, TFT_RST, 0 /* rotation */, false /* IPS */);
 
 struct Quote {
   float price = 0.0f;
@@ -33,20 +46,22 @@ void logError(const String &message) {
 }
 
 void showStatus(const String &line1, const String &line2 = "",
-                uint16_t color = TFT_WHITE) {
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextDatum(TL_DATUM);
-  tft.setTextColor(color, TFT_BLACK);
-  tft.drawString(line1, 10, 10, 2);
+                uint16_t color = WHITE) {
+  gfx->fillScreen(BLACK);
+  gfx->setTextColor(color);
+  gfx->setTextSize(2);
+  gfx->setCursor(10, 10);
+  gfx->println(line1);
   if (!line2.isEmpty()) {
-    tft.drawString(line2, 10, 40, 2);
+    gfx->setCursor(10, 40);
+    gfx->println(line2);
   }
 }
 
 void connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
-  showStatus("Connecting to Wi-Fi", WIFI_SSID, TFT_CYAN);
+  showStatus("Connecting to Wi-Fi", WIFI_SSID, CYAN);
   logInfo("Connecting to Wi-Fi SSID: " + String(WIFI_SSID));
   uint8_t retries = 0;
   while (WiFi.status() != WL_CONNECTED) {
@@ -54,16 +69,16 @@ void connectWifi() {
     ++retries;
     if (retries % 10 == 0) {
       logInfo("Still connecting... attempt " + String(retries));
-      showStatus("Connecting...", "Attempt " + String(retries), TFT_CYAN);
+      showStatus("Connecting...", "Attempt " + String(retries), CYAN);
     }
     if (retries >= 60) {
       logError("Wi-Fi connection failed after 60 attempts.");
-      showStatus("Wi-Fi connection failed", "Check credentials", TFT_RED);
+      showStatus("Wi-Fi connection failed", "Check credentials", RED);
       return;
     }
   }
   logInfo("Wi-Fi connected. IP: " + WiFi.localIP().toString());
-  showStatus("Wi-Fi connected", WiFi.localIP().toString(), TFT_GREEN);
+  showStatus("Wi-Fi connected", WiFi.localIP().toString(), GREEN);
 }
 
 Quote fetchQuote(const String &symbol) {
@@ -78,7 +93,7 @@ Quote fetchQuote(const String &symbol) {
   logInfo("Requesting quote for " + symbol + " via " + url);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   http.addHeader("User-Agent", "DadStockChecker/1.0");
-  http.addHeader("Accept-Encoding", "identity"); // Avoid gzip that ArduinoJson can't parse
+  http.addHeader("Accept-Encoding", "identity");
   http.begin(url);
   int code = http.GET();
   if (code != HTTP_CODE_OK) {
@@ -87,9 +102,15 @@ Quote fetchQuote(const String &symbol) {
     return quote;
   }
 
-  const size_t capacity = 16 * 1024; // recommended reserve for this payload
-  JsonDocument doc;
-  doc.reserve(capacity);
+  const size_t capacity = 16 * 1024;
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+  DynamicJsonDocument doc(capacity);
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
   String payload = http.getString();
   http.end();
   if (payload.isEmpty()) {
@@ -122,64 +143,102 @@ Quote fetchQuote(const String &symbol) {
 }
 
 void drawQuote(const Quote &quote) {
-  tft.fillScreen(TFT_BLACK);
+  gfx->fillScreen(BLACK);
 
-  tft.setTextDatum(TL_DATUM);
-  tft.setTextColor(TFT_CYAN, TFT_BLACK);
-  tft.drawString("Symbol", 10, 10, 2);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(STOCK_SYMBOL, 10, 35, 4);
+  // Symbol
+  gfx->setTextColor(CYAN);
+  gfx->setTextSize(2);
+  gfx->setCursor(10, 10);
+  gfx->println("Symbol");
+  gfx->setTextColor(WHITE);
+  gfx->setTextSize(3);
+  gfx->setCursor(10, 35);
+  gfx->println(STOCK_SYMBOL);
 
-  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-  tft.drawString("Price", 10, 80, 2);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(String(quote.price, 2) + " " + quote.currency, 10, 110, 6);
+  // Price
+  gfx->setTextColor(YELLOW);
+  gfx->setTextSize(2);
+  gfx->setCursor(10, 80);
+  gfx->println("Price");
+  gfx->setTextColor(WHITE);
+  gfx->setTextSize(4);
+  gfx->setCursor(10, 105);
+  String priceStr = String(quote.price, 2) + " " + quote.currency;
+  gfx->println(priceStr);
 
+  // Change
   bool happy = quote.change >= 0.0f;
-  uint16_t accent = happy ? TFT_GREEN : TFT_RED;
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  uint16_t accent = happy ? GREEN : RED;
+  gfx->setTextColor(WHITE);
+  gfx->setTextSize(2);
+  gfx->setCursor(10, 160);
+  gfx->println("Change");
+  gfx->setTextColor(accent);
+  gfx->setTextSize(3);
+  gfx->setCursor(10, 185);
   String changeStr = (quote.change >= 0.0f ? "+" : "") + String(quote.change, 2);
   changeStr += " (" + String(quote.percent, 2) + "%)";
-  tft.drawString("Change", 10, 170, 2);
-  tft.setTextColor(accent, TFT_BLACK);
-  tft.drawString(changeStr, 10, 200, 4);
+  gfx->println(changeStr);
 
-  tft.setTextDatum(TR_DATUM);
-  tft.setTextColor(accent, TFT_BLACK);
-  tft.drawString(happy ? ":)" : ":(", tft.width() - 10, 20, 6);
+  // Smiley
+  gfx->setTextSize(4);
+  gfx->setCursor(gfx->width() - 60, 20);
+  gfx->println(happy ? ":)" : ":(");
 }
 
 void showError(const String &message) {
   logError(message);
-  showStatus("Error:", message, TFT_RED);
+  showStatus("Error:", message, RED);
 }
 
-void setupTft() {
-  tft.init();
-  tft.setRotation(1); // landscape
-#ifdef TFT_BL
+void setupDisplay() {
+  logInfo("Display init starting...");
+  
+  // Initialize backlight
+#if TFT_BL >= 0
+  logInfo("Backlight pin TFT_BL=" + String(TFT_BL));
   pinMode(TFT_BL, OUTPUT);
-#if defined(TFT_BACKLIGHT_ON)
-  digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
-#else
   digitalWrite(TFT_BL, HIGH);
+  logInfo("Backlight set HIGH");
 #endif
-#endif
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.setTextDatum(TL_DATUM);
-  tft.drawString("Booting...", 10, 10, 2);
+
+  if (!gfx->begin()) {
+    logError("gfx->begin() failed!");
+    return;
+  }
+  logInfo("Display init done. Width=" + String(gfx->width()) + " Height=" + String(gfx->height()));
+  
+  gfx->setRotation(1); // landscape
+  logInfo("Rotation set to 1 (landscape). Width=" + String(gfx->width()) + " Height=" + String(gfx->height()));
+
+  // ---------- Diagnostic color cycle ----------
+  logInfo("Running display color diagnostics...");
+  const uint16_t testColors[] = {RED, GREEN, BLUE, WHITE, BLACK};
+  const char* colorNames[] = {"RED", "GREEN", "BLUE", "WHITE", "BLACK"};
+  for (int i = 0; i < 5; ++i) {
+    gfx->fillScreen(testColors[i]);
+    logInfo(String("Screen filled: ") + colorNames[i]);
+    delay(400);
+  }
+  logInfo("Color diagnostics done.");
+  // --------------------------------------------
+
+  gfx->fillScreen(BLACK);
+  gfx->setTextColor(WHITE);
+  gfx->setTextSize(2);
+  gfx->setCursor(10, 10);
+  gfx->println("Booting...");
 }
 
 void setup() {
   Serial.begin(115200);
   delay(200);
-  setupTft();
+  setupDisplay();
   connectWifi();
 }
 
 void loop() {
-  showStatus("Fetching quote", STOCK_SYMBOL, TFT_CYAN);
+  showStatus("Fetching quote", STOCK_SYMBOL, CYAN);
   Quote quote = fetchQuote(STOCK_SYMBOL);
   if (quote.valid) {
     drawQuote(quote);
