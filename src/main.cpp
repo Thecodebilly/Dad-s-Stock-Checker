@@ -88,7 +88,7 @@ Quote fetchQuote(const String &symbol) {
   }
 
   const size_t capacity = 16 * 1024; // enough for this small payload
-  DynamicJsonDocument doc(capacity);
+  JsonDocument doc(capacity);
   String payload = http.getString();
   http.end();
   if (payload.isEmpty()) {
@@ -156,6 +156,14 @@ void showError(const String &message) {
 void setupTft() {
   tft.init();
   tft.setRotation(1); // landscape
+#ifdef TFT_BL
+  pinMode(TFT_BL, OUTPUT);
+#if defined(TFT_BACKLIGHT_ON)
+  digitalWrite(TFT_BL, TFT_BACKLIGHT_ON);
+#else
+  digitalWrite(TFT_BL, HIGH);
+#endif
+#endif
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.setTextDatum(TL_DATUM);
