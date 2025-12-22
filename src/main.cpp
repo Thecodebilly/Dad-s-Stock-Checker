@@ -26,8 +26,9 @@ static const char *YAHOO_URL =
     "https://query1.finance.yahoo.com/v8/finance/chart/";
 
 // Create display bus and GFX objects
+// 3.5" 480x320 display - using ILI9488 driver (common for 3.5" CYD)
 Arduino_DataBus *bus = new Arduino_ESP32SPI(TFT_DC, TFT_CS, TFT_SCLK, TFT_MOSI, TFT_MISO);
-Arduino_GFX *gfx = new Arduino_ILI9341(bus, TFT_RST, 0 /* rotation */, false /* IPS */);
+Arduino_GFX *gfx = new Arduino_ILI9488_18bit(bus, TFT_RST, 0 /* rotation */, false /* IPS */);
 
 struct Quote {
   float price = 0.0f;
@@ -49,11 +50,11 @@ void showStatus(const String &line1, const String &line2 = "",
                 uint16_t color = WHITE) {
   gfx->fillScreen(BLACK);
   gfx->setTextColor(color);
-  gfx->setTextSize(2);
-  gfx->setCursor(10, 10);
+  gfx->setTextSize(3);
+  gfx->setCursor(20, 40);
   gfx->println(line1);
   if (!line2.isEmpty()) {
-    gfx->setCursor(10, 40);
+    gfx->setCursor(20, 90);
     gfx->println(line2);
   }
 }
@@ -144,45 +145,48 @@ Quote fetchQuote(const String &symbol) {
 
 void drawQuote(const Quote &quote) {
   gfx->fillScreen(BLACK);
+  
+  int16_t w = gfx->width();   // 480 in landscape
+  int16_t h = gfx->height();  // 320 in landscape
 
-  // Symbol
+  // Symbol (top left)
   gfx->setTextColor(CYAN);
-  gfx->setTextSize(2);
-  gfx->setCursor(10, 10);
+  gfx->setTextSize(3);
+  gfx->setCursor(20, 20);
   gfx->println("Symbol");
   gfx->setTextColor(WHITE);
-  gfx->setTextSize(3);
-  gfx->setCursor(10, 35);
+  gfx->setTextSize(5);
+  gfx->setCursor(20, 55);
   gfx->println(STOCK_SYMBOL);
 
-  // Price
+  // Price (center, large)
   gfx->setTextColor(YELLOW);
-  gfx->setTextSize(2);
-  gfx->setCursor(10, 80);
+  gfx->setTextSize(3);
+  gfx->setCursor(20, 130);
   gfx->println("Price");
   gfx->setTextColor(WHITE);
-  gfx->setTextSize(4);
-  gfx->setCursor(10, 105);
+  gfx->setTextSize(6);
+  gfx->setCursor(20, 170);
   String priceStr = String(quote.price, 2) + " " + quote.currency;
   gfx->println(priceStr);
 
-  // Change
+  // Change (bottom)
   bool happy = quote.change >= 0.0f;
   uint16_t accent = happy ? GREEN : RED;
   gfx->setTextColor(WHITE);
-  gfx->setTextSize(2);
-  gfx->setCursor(10, 160);
+  gfx->setTextSize(3);
+  gfx->setCursor(20, 250);
   gfx->println("Change");
   gfx->setTextColor(accent);
-  gfx->setTextSize(3);
-  gfx->setCursor(10, 185);
+  gfx->setTextSize(4);
+  gfx->setCursor(20, 285);
   String changeStr = (quote.change >= 0.0f ? "+" : "") + String(quote.change, 2);
   changeStr += " (" + String(quote.percent, 2) + "%)";
   gfx->println(changeStr);
 
-  // Smiley
-  gfx->setTextSize(4);
-  gfx->setCursor(gfx->width() - 60, 20);
+  // Large smiley (right side)
+  gfx->setTextSize(8);
+  gfx->setCursor(w - 120, 100);
   gfx->println(happy ? ":)" : ":(");
 }
 
