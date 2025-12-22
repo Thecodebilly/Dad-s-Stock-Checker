@@ -88,7 +88,7 @@ Quote fetchQuote(const String &symbol) {
   }
 
   const size_t capacity = 16 * 1024; // enough for this small payload
-  DynamicJsonDocument doc(capacity);
+  JsonDocument doc(capacity);
   String payload = http.getString();
   http.end();
   if (payload.isEmpty()) {
