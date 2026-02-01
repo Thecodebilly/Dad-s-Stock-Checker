@@ -1,6 +1,6 @@
-# ESP32 Cheap Yellow Display – Stock Ticker
+# ESP32 Cheap Yellow Display – Surf Forecast
 
-Rebuilt from scratch for the ESP32 “Cheap Yellow Display” (2.8″ ILI9341). It pulls a stock price from Yahoo Finance and renders the price/change on the TFT with a simple happy/sad indicator.
+Rebuilt from scratch for the ESP32 “Cheap Yellow Display” (2.8″ ILI9341). It pulls a surf forecast for a location you specify and renders wave height, period, and direction on the TFT with a simple smiley indicator.
 
 ## Hardware
 - Board: ESP32 “Cheap Yellow Display” (ILI9341 TFT, commonly labeled ESP32-2432S028)
@@ -8,16 +8,17 @@ Rebuilt from scratch for the ESP32 “Cheap Yellow Display” (2.8″ ILI9341). 
 - Touch: XPT2046 (not used in this sketch)
 
 ## Features
-- Fetches a stock quote (default: `PG`) from Yahoo Finance every 5 minutes.
-- Shows price, currency, day change, and percent change.
-- Smiley when the stock is up, frowny when down.
+- Looks up a user-provided location and fetches a marine forecast every 30 minutes.
+- Shows wave height, wave period, and wave direction.
+- Smiley when surf is 1.0m+ and frowny when smaller.
 
 ## Setup
 1. Install [PlatformIO](https://platformio.org/).
 2. Clone this repo and open it in PlatformIO.
 3. Edit `src/main.cpp`:
    - Set `WIFI_SSID` and `WIFI_PASS`.
-   - Change `STOCK_SYMBOL` if you want a different ticker.
+   - Change `SURF_LOCATION` to the spot you want.
+   - (Optional) Enter Wi-Fi credentials over the Serial Monitor at boot to override the defaults.
 4. Build and flash:
    ```bash
    pio run -t upload
@@ -44,6 +45,6 @@ If you prefer Arduino IDE:
 | TFT_BL | 21 |
 
 ## Notes
-- Requires internet access for Yahoo Finance.
+- Requires internet access for Open-Meteo (geocoding + marine forecast).
 - The sketch uses HTTPS via `HTTPClient`; ensure your firmware is recent enough for TLS.
 - Touch controller is unused; you can extend the app with buttons if desired.
