@@ -5,8 +5,8 @@
 #include <Arduino_GFX_Library.h>
 
 // ---------- User config ----------
-const char *WIFI_SSID = "The neighbors wifi";
-const char *WIFI_PASS = "Theneighborspassword";
+const char *WIFI_SSID = "Shawfamily";
+const char *WIFI_PASS = "Carrot2022";
 const char *STOCK_SYMBOL = "PG"; // Procter & Gamble by default
 // ----------------------------------
 
